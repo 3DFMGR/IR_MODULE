@@ -696,9 +696,9 @@ function collect(){
 
 let lastPdf=null,lastName='';
 function finishOut(d){
-const safe=s=>s.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,'_').slice(0,40);
+const safe=s=>s.replace(/[\\/:*?"<>|_]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40).trim();
   const TFN={'μανεσης ανδρεας / υμερ δημητρης':'AMS'};const tk=mnorm(d.tech).replace(/\s*\/\s*/g,' / ').replace(/\s+/g,' ');
-  lastName=['IR','MODULE',safe(d.client),TFN[tk]||safe(d.tech),grDate(d.vdate).replace(/\//g,'-')].filter(Boolean).join('_')+'.pdf';
+  lastName=['IR','MODULE',safe(d.client),TFN[tk]||safe(d.tech),grDate(d.vdate).replace(/\//g,'-')].filter(Boolean).join(' ').replace(/_/g,' ')+'.pdf';
   $('esub').value='Δελτίο Εργασιών ΔΕ '+grDate(d.vdate)+' – '+d.client;
   $('ebody').value='Καλησπέρα σας,\n\nσας αποστέλλουμε συνημμένο το Δελτίο Εργασιών ΔΕ '+grDate(d.vdate)+
     (d.addr?' για τις εργασίες στο '+d.addr:'')+'.\n\nΜε εκτίμηση,\n'+company.name;
