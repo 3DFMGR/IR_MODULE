@@ -469,26 +469,21 @@ function makeCombo(id){
     if(e.key==='Enter'){const f=$(id+'_s').querySelector('button');if(!$(id+'_s').hidden&&f){e.preventDefault();f.click()}else hideSugg(id)}});
 }
 ['client','addr','tech','tech2'].forEach(makeCombo);
-/* Ελεύθερο όνομα τεχνικού: διαλέγεις ποια λέξη είναι το επώνυμο, για το όνομα του αρχείου. */
-const SN={tech:'',tech2:''},SNU={};
+/* Ελεύθερο όνομα τεχνικού: το επώνυμο βρίσκεται αυτόματα, για το όνομα του αρχείου. */
+const SN={},SNU={};
 const tkey=t=>mnorm(t).replace(/\s*[\/\-–]\s*/g,' / ').replace(/\s+/g,' ');
 function isKnownTech(v){const k=tkey(v);return !!TFN[k]||TECHS.some(t=>tkey(t)===k)}
-['tech','tech2'].forEach(id=>{
-  const el=$(id),box=document.createElement('div');box.className='snbox';box.hidden=true;el.closest('.combo').after(box);
-  let last='';
-  const upd=()=>{const v=el.value.trim();const w=v.split(/[\s\/,\-–()]+/).filter(x=>/\p{L}/u.test(x));
-    if(!v||isKnownTech(v)||w.length<2){box.hidden=true;box.innerHTML='';last='';SN[id]=w.length===1?w[0]:'';return}
-    if(!w.includes(SN[id]))SN[id]=w[0];
-    box.hidden=false;
-    if(last===w.join('|')){box.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',b.textContent===SN[id]));box.querySelector('.snpv').textContent='→ '+greeklish(SN[id]);return}
-    last=w.join('|');box.innerHTML='';
-    const lab=document.createElement('div');lab.className='hint';lab.textContent='Ποιο είναι το επώνυμο; Μπαίνει με λατινικά στο όνομα του αρχείου:';
-    const row=document.createElement('div');row.className='snrow';
-    w.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.className='snb'+(x===SN[id]?' on':'');b.onclick=()=>{SN[id]=x;upd()};row.append(b)});
-    const pv=document.createElement('span');pv.className='snpv';pv.textContent='→ '+greeklish(SN[id]);row.append(pv);
-    box.append(lab,row)};
-  SNU[id]=upd;['input','change'].forEach(e=>el.addEventListener(e,upd));el.addEventListener('blur',()=>setTimeout(upd,200));
-});
+const FIRST=new Set('γιωργος γιωργης γεωργιος γιαννης ιωαννης νικος νικολαος δημητρης δημητριος κωστας κωνσταντινος παναγιωτης πανος βασιλης βασιλειος χρηστος χρηστοφορος χριστοφορος μιχαλης μιχαηλ αντωνης αντωνιος σπυρος σπυριδων ανδρεας αλεξανδρος αλεξης θανασης αθανασιος ηλιας στελιος στυλιανος μανωλης εμμανουηλ μανος μαριος πετρος σταθης ευσταθιος λευτερης ελευθεριος βαγγελης ευαγγελος τασος αναστασιος θοδωρης θεοδωρος παυλος φωτης φωτιος αγγελος αποστολης αποστολος χαραλαμπος μπαμπης σταυρος γρηγορης γρηγοριος λαμπρος σωτηρης σωτηριος τακης αρης ορεστης περικλης μακης ζησης αχιλλεας ραφαηλ νεκταριος σακης παρις λαζαρος ιακωβος ιασονας κυριακος κυριακος μαρκος ματθαιος φιλιππος στεφανος ευθυμιος θεμης θεμιστοκλης χαρης χαρησ ηρακλης οδυσσεας προκοπης ραφαηλ σαββας τιμος τρυφων φραγκισκος χρυσοστομος γιαννος ντινος νιονιος λουκας μαρια ελενη αικατερινη κατερινα βασιλικη σοφια αγγελικη ευαγγελια δεσποινα ιωαννα δημητρα γεωργια χριστινα αννα παναγιωτα'.split(' '));
+function guessSurname(v){const w=String(v||'').split(/[\s\/,\-–()]+/).filter(x=>/\p{L}/u.test(x)&&!/^(κος|κα|κ\.?|mr|mrs)$/i.test(x));
+  if(w.length<2)return w[0]||'';
+  const n=w.map(x=>mnorm(x).replace(/ς$/,'σ').replace(/σ$/,'ς'));
+  const FL=guessSurname.fl||(guessSurname.fl=new Set([...FIRST].map(x=>greeklish(x).toLowerCase())));
+  const notFirst=w.filter((x,i)=>!FIRST.has(n[i])&&!FL.has(n[i]));
+  if(notFirst.length===1)return notFirst[0];
+  const suf=/(ou|opoulos|akis|idis|iadis|atos|elis|akos|aios|iotis|oulis|aris|oudis)$/;
+  const c=(notFirst.length?notFirst:w).find(x=>suf.test(greeklish(x).toLowerCase()));
+  return c||(notFirst.length?notFirst[0]:w[w.length-1])}
+
 $('psearch').addEventListener('input',drawPick);
 $('psearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('ppick').querySelector('button');if(f)f.click()}});
 $('pclose').onclick=closePick;
@@ -716,7 +711,7 @@ function collect(){
   d.vdate=d.date;
   d.mats=mats.map(r=>({m:r.m.value.trim(),c:r.c.value.trim(),q:r.q.value.trim(),u:matUnit(r.m.value)})).filter(r=>r.m||r.c||r.q);
   d.kind=mKey?kind:'';d.mtype=d.kind==='maint'?mType:'';d.maint=d.kind==='maint'&&mType?MAINT[mKey][mType]:null;d.mdone=mDone.slice();
-  const tp=[[d.tech,SN.tech],[d.tech2,SN.tech2]].filter(x=>x[0]);d.techs=tp.map(x=>x[0]);d.techSn=tp.map(x=>isKnownTech(x[0])?'':x[1]);d.tech=d.techs.join(' / ');delete d.tech2;
+  const tp=[d.tech,d.tech2].filter(Boolean);d.techs=tp;d.techSn=tp.map(x=>isKnownTech(x)?'':guessSurname(x));d.tech=d.techs.join(' / ');delete d.tech2;
   d.simple=$('simple').checked;d.sigC=padC.img();d.sigT=padT.img();return d}
 
 const TFN={"μανεσης ανδρεας / υμερ δημητρης": "AMS", "παπακωστοπουλος μιχαλης / μπουγετσας δημητρης": "MPS", "mps / sgs": "MPS SGS", "mps / αιδινης": "MPS AIDINIS", "ams / gas": "AMS GAS", "αιδινης": "AIDINIS", "χριστοφορος γιαννακης": "GIANNAKIS", "μανος παρις": "PARIS", "τασοπουλος σπυρος": "TASOPOULOS", "κακαρης": "KAKARIS", "λαθουρακης δημητριος": "LATHOURAKIS", "ουστας αλεξανδρος": "OUSTAS", "μουσας αλεξανδρος": "MOUSAS", "δημητρης κορκο": "KORKO", "γαρυφαλοπουλος δημητρης": "GARYFALOPOULOS", "παπαοικονομου": "PAPAOIKONOMOU", "μπουγατσιας αντωνης": "BOUGATSIAS", "κατσαφανας": "KATSAFANAS", "σκουλικαρης κωνσταντινος": "SKOULIKARIS", "παναγοπουλος δημητρης": "PANAGOPOULOS", "γιωργος παναγοπουλος": "PANAGOPOULOS", "κασιδιαρακης": "KASIDIARAKIS", "ρειτζοπουλος γιωργος": "REITZOPOULOS", "κουτσογιωργης βαγγελης (λαμια)": "KOUTSOGIORGIS", "κος λαζαρος": "LAZAROS", "χατζηγεωργιου": "CHATZIGEORGIOU", "μπριτακης γιαννης": "BRITAKIS", "περικλι μοκα": "MOKA", "κωστας": "KOSTAS", "αποστολης τσακος": "TSAKOS", "μεμλικαι": "MEMLIKAI", "αρτουρ": "ARTUR", "λαδοπουλος": "LADOPOULOS", "αφοι λυροπουλοι": "AFOI LYROPOULOI", "αλφα αποφρακτικη": "ALFA APOFRAKTIKI", "υδρονομη αβεε": "YDRONOMI ABEE", "ομιλος τουρνικιωτη": "OMILOS TOURNIKIOTI", "αποφρακτικη μεσσηνιας": "APOFRAKTIKI MESSINIAS", "cool system (ντεληγιωργης) ροδος": "COOL SYSTEM", "memlikai spiro": "MEMLIKAI", "memlikai": "MEMLIKAI", "λυροπουλος": "AFOI LYROPOULOI", "δελτα λαδοπουλος": "LADOPOULOS", "mps sgs": "MPS SGS", "παρις": "PARIS", "alpha": "ALPHA GROUP", "perikli moka": "MOKA", "artur": "ARTUR"};
